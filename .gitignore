@@ -36,10 +36,3 @@ build/
 
 ### Mac OS ###
 .DS_Store
-
-### Local wardrobe data (created when the app runs) ###
-data/*.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
-wardrobe_images/

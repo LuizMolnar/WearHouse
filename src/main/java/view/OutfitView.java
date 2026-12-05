@@ -153,6 +153,7 @@ public final class OutfitView extends JPanel {
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 230));
             rows.add(row);
         }
+        status.setText(state.message.isBlank() ? "Demo storage: data is not persisted." : state.message);
         updateButtons(); rows.revalidate(); rows.repaint();
     }
 }
