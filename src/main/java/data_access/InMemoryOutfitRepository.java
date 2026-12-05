@@ -7,12 +7,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import use_case.clothing.ClothingRepository;
 import use_case.outfit.OutfitRepository;
 import use_case.add_clothing.WardrobeRepository;
 
 /** Demo adapter only. All data is lost when the process exits. */
-public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository, ClothingRepository {
+public final class InMemoryOutfitRepository implements OutfitRepository, WardrobeRepository {
     private final Map<String, ClothingItem> clothing = new LinkedHashMap<>();
     private final Map<String, Outfit> outfits = new LinkedHashMap<>();
     private final Map<String, Tag> tags = new LinkedHashMap<>();

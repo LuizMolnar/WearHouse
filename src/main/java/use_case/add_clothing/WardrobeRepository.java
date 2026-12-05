@@ -1,11 +1,13 @@
 package use_case.add_clothing;
 
 import entity.ClothingItem;
+import entity.Tag;
+
 import java.util.List;
 
-/** Database teammate implements this port. Failed writes must not partially change data. */
 public interface WardrobeRepository {
     List<ClothingItem> getClothing();
+    List<Tag> getTags();
     void saveClothing(ClothingItem item);
     /** Replaces the stored item that has the same id. */
     void updateClothing(ClothingItem item);
@@ -14,4 +16,5 @@ public interface WardrobeRepository {
      * Outfits left without any clothing are deleted too.
      */
     void deleteClothing(String clothingId);
+    void saveTag(Tag tag);
 }

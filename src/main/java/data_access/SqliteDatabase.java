@@ -16,7 +16,7 @@ import java.sql.Statement;
  * Holds no queries about clothing or outfits; those live in SqliteRepository.
  */
 public final class SqliteDatabase {
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;   // 2: added clothing_tag
 
     private static final String[] SCHEMA = {
             "CREATE TABLE IF NOT EXISTS metadata ("
@@ -33,6 +33,11 @@ public final class SqliteDatabase {
                     + "id TEXT PRIMARY KEY, name TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS tag ("
                     + "id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE)",
+            // Added in schema 2. IF NOT EXISTS means older files get it the next time they open.
+            "CREATE TABLE IF NOT EXISTS clothing_tag ("
+                    + "clothing_id TEXT NOT NULL REFERENCES clothing(id) ON DELETE CASCADE, "
+                    + "tag_id TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE, "
+                    + "position INTEGER NOT NULL, PRIMARY KEY (clothing_id, tag_id))",
             "CREATE TABLE IF NOT EXISTS outfit_clothing ("
                     + "outfit_id TEXT NOT NULL REFERENCES outfit(id) ON DELETE CASCADE, "
                     + "clothing_id TEXT NOT NULL REFERENCES clothing(id) ON DELETE CASCADE, "
@@ -62,9 +67,7 @@ public final class SqliteDatabase {
     public SqliteDatabase(Path file, String embeddingModelId) {
         try {
             Path parent = file.toAbsolutePath().getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
+            if (parent != null) Files.createDirectories(parent);
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
@@ -108,9 +111,7 @@ public final class SqliteDatabase {
     private void initialize(String embeddingModelId) {
         write(connection -> {
             try (Statement statement = connection.createStatement()) {
-                for (String sql : SCHEMA) {
-                    statement.execute(sql);
-                }
+                for (String sql : SCHEMA) statement.execute(sql);
                 statement.execute("PRAGMA user_version = " + SCHEMA_VERSION);
             }
             String storedModel = readMetadata(connection, "embedding_model");

@@ -9,8 +9,14 @@ public final class OutfitOutputData {
         public final String name;
         public final String category;
         public final String imagePath;
+        public final List<String> tagIds;
         public ClothingData(String id, String name, String category, String imagePath) {
+            this(id, name, category, imagePath, List.of());
+        }
+        public ClothingData(String id, String name, String category, String imagePath,
+                            List<String> tagIds) {
             this.id = id; this.name = name; this.category = category; this.imagePath = imagePath;
+            this.tagIds = List.copyOf(tagIds);
         }
     }
     public static final class TagData {

@@ -36,6 +36,8 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
         return database.read(connection -> {
             Map<String, List<String>> features = grouped(connection,
                     "SELECT clothing_id, feature FROM clothing_feature ORDER BY clothing_id, position");
+            Map<String, List<String>> tags = grouped(connection,
+                    "SELECT clothing_id, tag_id FROM clothing_tag ORDER BY clothing_id, position");
             List<ClothingItem> items = new ArrayList<>();
             try (PreparedStatement select = connection.prepareStatement(
                     "SELECT id, name, type, image_path, embedding FROM clothing ORDER BY rowid");
@@ -46,7 +48,8 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
                             ClothingType.valueOf(rows.getString("type")),
                             rows.getString("image_path"),
                             features.getOrDefault(id, List.of()),
-                            decode(rows.getBytes("embedding"))));
+                            decode(rows.getBytes("embedding")),
+                            tags.getOrDefault(id, List.of())));
                 }
             }
             return items;
@@ -66,6 +69,7 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
                 insert.executeUpdate();
             }
             insertFeatures(connection, item);
+            insertClothingTags(connection, item);
             return null;
         });
     }
@@ -85,7 +89,9 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
                 }
             }
             execute(connection, "DELETE FROM clothing_feature WHERE clothing_id = ?", item.getId());
+            execute(connection, "DELETE FROM clothing_tag WHERE clothing_id = ?", item.getId());
             insertFeatures(connection, item);
+            insertClothingTags(connection, item);
             return null;
         });
     }
@@ -101,7 +107,7 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
                     }
                 }
             }
-            // ON DELETE CASCADE also removes its features and its rows in outfit_clothing.
+            // ON DELETE CASCADE also removes its features, tag links and rows in outfit_clothing.
             execute(connection, "DELETE FROM clothing WHERE id = ?", clothingId);
             // An Outfit needs at least one item, so drop outfits that are now empty.
             try (PreparedStatement deleteEmpty = connection.prepareStatement(
@@ -200,6 +206,13 @@ public final class SqliteRepository implements WardrobeRepository, OutfitReposit
         insertOrdered(connection,
                 "INSERT INTO clothing_feature (clothing_id, feature, position) VALUES (?, ?, ?)",
                 item.getId(), item.getExtractedFeatures());
+    }
+
+    private static void insertClothingTags(Connection connection, ClothingItem item)
+            throws SQLException {
+        insertOrdered(connection,
+                "INSERT INTO clothing_tag (clothing_id, tag_id, position) VALUES (?, ?, ?)",
+                item.getId(), item.getTagIds());
     }
 
     /** Inserts (owner, value, position) rows in one batch, keeping the list order. */
