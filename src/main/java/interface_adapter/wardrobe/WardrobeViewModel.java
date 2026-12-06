@@ -1,6 +1,6 @@
 package interface_adapter.wardrobe;
 
-import use_case.add_clothing.WardrobeOutputData;
+import use_case.wardrobe.WardrobeOutputData;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 

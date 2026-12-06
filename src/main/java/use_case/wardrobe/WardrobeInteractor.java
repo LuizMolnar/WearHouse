@@ -1,9 +1,13 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 import entity.ClothingItem;
 import entity.ClothingType;
 import entity.Embedding;
 import entity.Tag;
+import entity.specification.ClothingHasTag;
+import entity.specification.ClothingHasType;
+import entity.specification.ClothingNameContains;
+import entity.specification.Specification;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.outfit.OutfitOutputData.TagData;
 import java.util.ArrayList;
@@ -13,14 +17,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-public final class AddClothingInteractor implements AddClothingInputBoundary {
+public final class WardrobeInteractor implements WardrobeInputBoundary {
     private final WardrobeRepository repository;
     private final ImageStore imageStore;
     private final ClothingEmbedder embedder;
     private final WardrobeOutputBoundary output;
+    // The filter currently applied to what is shown (blank = no restriction).
+    private String filterQuery = "";
+    private String filterType = "";
+    private String filterTagId = "";
 
-    public AddClothingInteractor(WardrobeRepository repository, ImageStore imageStore,
-                                 ClothingEmbedder embedder, WardrobeOutputBoundary output) {
+    public WardrobeInteractor(WardrobeRepository repository, ImageStore imageStore,
+                              ClothingEmbedder embedder, WardrobeOutputBoundary output) {
         this.repository = repository;
         this.imageStore = imageStore;
         this.embedder = embedder;
@@ -29,6 +37,19 @@ public final class AddClothingInteractor implements AddClothingInputBoundary {
 
     @Override public void load() {
         run(() -> publish("", false, false));
+    }
+
+    @Override public void filterClothing(String query, String type, String tagId) {
+        run(() -> {
+            String newQuery = query == null ? "" : query;
+            String newType = type == null ? "" : type.trim();
+            String newTag = tagId == null ? "" : tagId.trim();
+            buildFilter(newQuery, newType, newTag);   // validate first so a bad request changes nothing
+            filterQuery = newQuery;
+            filterType = newType;
+            filterTagId = newTag;
+            publish("", false, false);
+        });
     }
 
     @Override public void addClothing(String name, String type, String sourceImagePath,
@@ -127,15 +148,37 @@ public final class AddClothingInteractor implements AddClothingInputBoundary {
                         "This clothing item no longer exists. Refresh and try again."));
     }
 
+    /** Builds the filter from small rules (type, tag, name). */
+    private Specification<ClothingItem> buildFilter(String query, String type, String tagId) {
+        Specification<ClothingItem> spec = Specification.all();
+        if (!type.isBlank()) {
+            spec = spec.and(new ClothingHasType(parseType(type)));
+        }
+        if (!tagId.isBlank()) {
+            if (repository.getTags().stream().noneMatch(t -> t.getId().equals(tagId))) {
+                throw new IllegalArgumentException("This tag no longer exists.");
+            }
+            spec = spec.and(new ClothingHasTag(tagId));
+        }
+        if (!query.isBlank()) {
+            spec = spec.and(new ClothingNameContains(query));
+        }
+        return spec;
+    }
+
     private void publish(String message, boolean added, boolean updated) {
-        List<ClothingData> clothing = repository.getClothing().stream()
+        List<ClothingItem> everything = repository.getClothing();
+        Specification<ClothingItem> shown = buildFilter(filterQuery, filterType, filterTagId);
+        List<ClothingData> clothing = everything.stream()
+                .filter(shown::isSatisfiedBy)
                 .map(c -> new ClothingData(c.getId(), c.getName(),
                         c.getType().name(), c.getImagePath(), c.getTagIds()))
                 .collect(Collectors.toList());
         List<TagData> tags = repository.getTags().stream()
                 .map(t -> new TagData(t.getId(), t.getName()))
                 .collect(Collectors.toList());
-        output.present(new WardrobeOutputData(clothing, tags, message, added, updated));
+        output.present(new WardrobeOutputData(clothing, tags, everything.size(),
+                message, added, updated));
     }
 
     private void run(Runnable action) {

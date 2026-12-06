@@ -1,16 +1,17 @@
 package interface_adapter.wardrobe;
 
-import use_case.add_clothing.AddClothingInputBoundary;
+import use_case.wardrobe.WardrobeInputBoundary;
 import javax.swing.SwingWorker;
 import java.util.List;
 
 /** Serialize requests and run storage/file work off the Swing event thread. */
 public final class WardrobeController {
-    private final AddClothingInputBoundary input;
+    private final WardrobeInputBoundary input;
     private final WardrobeViewModel model;
     private boolean busy;
+    private Runnable pendingFilter;   // latest filter request made while busy
 
-    public WardrobeController(AddClothingInputBoundary input, WardrobeViewModel model) {
+    public WardrobeController(WardrobeInputBoundary input, WardrobeViewModel model) {
         this.input = input; this.model = model;
     }
     public void load() { submit(input::load); }
@@ -27,6 +28,18 @@ public final class WardrobeController {
     public void deleteClothing(String clothingId) {
         submit(() -> input.deleteClothing(clothingId));
     }
+    /**
+     * Filtering fires on every keystroke, so a request made while another is running is
+     * remembered (only the latest one) and run afterwards instead of being dropped.
+     */
+    public void filterClothing(String query, String type, String tagId) {
+        Runnable action = () -> input.filterClothing(query, type, tagId);
+        if (busy) {
+            pendingFilter = action;
+            return;
+        }
+        submit(action);
+    }
     private void submit(Runnable action) {
         if (busy) return;
         busy = true;
@@ -36,7 +49,13 @@ public final class WardrobeController {
             protected void done() {
                 try { get(); }
                 catch (Exception ex) { model.showError("Unexpected error. Please retry."); }
-                finally { busy = false; model.setBusy(false); }
+                finally {
+                    busy = false;
+                    model.setBusy(false);
+                    Runnable next = pendingFilter;
+                    pendingFilter = null;
+                    if (next != null) submit(next);
+                }
             }
         }.execute();
     }

@@ -1,4 +1,4 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 /** Port for keeping a private copy of the user's chosen image. */
 public interface ImageStore {

@@ -1,7 +1,7 @@
 package interface_adapter.wardrobe;
 
-import use_case.add_clothing.WardrobeOutputBoundary;
-import use_case.add_clothing.WardrobeOutputData;
+import use_case.wardrobe.WardrobeOutputBoundary;
+import use_case.wardrobe.WardrobeOutputData;
 import javax.swing.SwingUtilities;
 
 public final class WardrobePresenter implements WardrobeOutputBoundary {

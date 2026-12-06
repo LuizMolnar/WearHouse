@@ -1,8 +1,7 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 import entity.ClothingItem;
 import entity.Tag;
-
 import java.util.List;
 
 public interface WardrobeRepository {

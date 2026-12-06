@@ -5,7 +5,7 @@ import entity.ClothingType;
 import entity.Embedding;
 import entity.Outfit;
 import entity.Tag;
-import use_case.add_clothing.WardrobeRepository;
+import use_case.wardrobe.WardrobeRepository;
 import use_case.outfit.OutfitRepository;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

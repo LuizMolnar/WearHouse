@@ -1,4 +1,4 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 import entity.ClothingItem;
 import entity.ClothingType;
@@ -17,14 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class AddClothingInteractorTest {
+class WardrobeInteractorTest {
     private FakeRepository repository;
     private static final Embedding EXISTING_EMBEDDING = new Embedding(new float[] {1f, 2f, 3f});
 
     private FakeImageStore imageStore;
     private FakeEmbedder embedder;
     private CapturingOutput output;
-    private AddClothingInteractor interactor;
+    private WardrobeInteractor interactor;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +35,7 @@ class AddClothingInteractorTest {
         imageStore = new FakeImageStore();
         embedder = new FakeEmbedder();
         output = new CapturingOutput();
-        interactor = new AddClothingInteractor(repository, imageStore, embedder, output);
+        interactor = new WardrobeInteractor(repository, imageStore, embedder, output);
     }
 
     private void assertError(String message) {
@@ -327,6 +327,125 @@ class AddClothingInteractorTest {
     }
 
     // ---- test doubles ----
+
+    // ---- filter ----
+
+    private void addFilterItems() {
+        repository.items.add(new ClothingItem("hat-1", "Red Cap", ClothingType.HAT,
+                "/images/hat.png", List.of(), EXISTING_EMBEDDING, List.of("t1")));
+        repository.items.add(new ClothingItem("top-2", "Red Shirt", ClothingType.TOP,
+                "/images/top2.png", List.of(), EXISTING_EMBEDDING, List.of()));
+        repository.tags.add(new Tag("t2", "Casual"));
+    }
+
+    private List<String> shownIds() {
+        List<String> ids = new ArrayList<>();
+        for (ClothingData c : output.last.clothing) ids.add(c.id);
+        return ids;
+    }
+
+    @Test
+    void filterWithNoCriteriaShowsEverything() {
+        addFilterItems();
+
+        interactor.filterClothing(null, null, null);
+
+        assertEquals(List.of("top-1", "hat-1", "top-2"), shownIds());
+        assertEquals(3, output.last.totalClothing);
+        assertEquals("", output.last.message);
+    }
+
+    @Test
+    void filterBlankCriteriaAreIgnored() {
+        addFilterItems();
+
+        interactor.filterClothing("  ", " ", "");
+
+        assertEquals(3, output.last.clothing.size());
+    }
+
+    @Test
+    void filterByTypeKeepsTotal() {
+        addFilterItems();
+
+        interactor.filterClothing(null, "HAT", null);
+
+        assertEquals(List.of("hat-1"), shownIds());
+        assertEquals(3, output.last.totalClothing);
+    }
+
+    @Test
+    void filterByTag() {
+        addFilterItems();
+
+        interactor.filterClothing(null, null, "t1");
+
+        assertEquals(List.of("hat-1"), shownIds());
+    }
+
+    @Test
+    void filterByNameIgnoresCase() {
+        addFilterItems();
+
+        interactor.filterClothing("RED", null, null);
+
+        assertEquals(List.of("hat-1", "top-2"), shownIds());
+    }
+
+    @Test
+    void filterCombinesAllCriteria() {
+        addFilterItems();
+
+        interactor.filterClothing("red", "HAT", "t1");
+
+        assertEquals(List.of("hat-1"), shownIds());
+    }
+
+    @Test
+    void filterWithNoMatchPublishesEmptyList() {
+        interactor.filterClothing("zzz", null, null);
+
+        assertTrue(output.last.clothing.isEmpty());
+        assertEquals(1, output.last.totalClothing);
+    }
+
+    @Test
+    void filterUnknownTypeIsAnError() {
+        interactor.filterClothing(null, "CAPE", null);
+
+        assertError("Select a valid clothing type.");
+    }
+
+    @Test
+    void filterUnknownTagIsAnError() {
+        interactor.filterClothing(null, null, "gone");
+
+        assertError("This tag no longer exists.");
+    }
+
+    @Test
+    void rejectedFilterKeepsThePreviousFilter() {
+        addFilterItems();
+        interactor.filterClothing(null, "HAT", null);
+        output.last = null;
+
+        interactor.filterClothing(null, "CAPE", null);
+        assertEquals("Select a valid clothing type.", output.error);
+        interactor.load();
+
+        assertEquals(List.of("hat-1"), shownIds());
+    }
+
+    @Test
+    void filterIsKeptAfterOtherOperations() {
+        addFilterItems();
+        interactor.filterClothing(null, "HAT", null);
+
+        interactor.deleteClothing("top-2");
+
+        assertEquals(List.of("hat-1"), shownIds());
+        assertEquals(2, output.last.totalClothing);
+    }
 
     private static final class FakeRepository implements WardrobeRepository {
         final List<ClothingItem> items = new ArrayList<>();

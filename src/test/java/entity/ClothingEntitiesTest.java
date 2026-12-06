@@ -1,7 +1,7 @@
 package entity;
 
 import org.junit.jupiter.api.Test;
-import use_case.add_clothing.WardrobeOutputData;
+import use_case.wardrobe.WardrobeOutputData;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.outfit.OutfitOutputData.TagData;
 
@@ -86,9 +86,10 @@ class ClothingEntitiesTest {
     void wardrobeOutputDataIsImmutableSnapshot() {
         WardrobeOutputData data = new WardrobeOutputData(
                 List.of(new ClothingData("id", "Cap", "HAT", "")),
-                List.of(new TagData("t1", "Summer")), "msg", true, false);
+                List.of(new TagData("t1", "Summer")), 3, "msg", true, false);
 
         assertEquals("msg", data.message);
+        assertEquals(3, data.totalClothing);
         assertTrue(data.itemAdded);
         assertEquals(1, data.clothing.size());
         assertEquals("Summer", data.tags.get(0).name);

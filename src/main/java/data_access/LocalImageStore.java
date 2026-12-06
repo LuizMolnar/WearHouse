@@ -1,6 +1,6 @@
 package data_access;
 
-import use_case.add_clothing.ImageStore;
+import use_case.wardrobe.ImageStore;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.UncheckedIOException;

@@ -1,4 +1,4 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 public interface WardrobeOutputBoundary {
     void present(WardrobeOutputData data);

@@ -5,7 +5,7 @@ import entity.ClothingType;
 import entity.Embedding;
 import entity.Outfit;
 import entity.Tag;
-import use_case.add_clothing.ClothingEmbedder;
+import use_case.wardrobe.ClothingEmbedder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,7 +1,7 @@
 package data_access;
 
 import entity.Embedding;
-import use_case.add_clothing.ClothingEmbedder;
+import use_case.wardrobe.ClothingEmbedder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

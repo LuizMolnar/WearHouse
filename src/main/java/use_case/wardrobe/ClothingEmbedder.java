@@ -1,4 +1,4 @@
-package use_case.add_clothing;
+package use_case.wardrobe;
 
 import entity.Embedding;
 
