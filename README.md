@@ -299,6 +299,11 @@ the application so that I do not need to recreate my wardrobe.
 | Embedding    | Immutable, normalized numerical vector with dimension and cosine-similarity operations     |
 
 
+### Embedding
+***Description:*** Contains immutable style vectors for each piece of clothing.
+**Attributes**
+- values: float[]
+
 ---
 
 ## API Usage
@@ -320,6 +325,7 @@ the application so that I do not need to recreate my wardrobe.
 
 
 ### Sequence Diagrams
+![img.png](img.png)
 
 ---
 
