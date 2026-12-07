@@ -67,4 +67,34 @@ class LocalImagesTest {
         assertThrows(IllegalArgumentException.class,
                 () -> remover.removeBackground(folder.resolve("missing.png").toString()));
     }
+
+    @Test
+    void deleteRemovesAStoredPicture() throws IOException {
+        LocalImageStore store = new LocalImageStore(folder.resolve("images"));
+        String stored = store.storePng(PNG);
+
+        store.delete(stored);
+
+        assertFalse(Files.exists(Path.of(stored)));
+        store.delete(stored);   // already gone: no error
+        store.delete("");
+        store.delete(null);
+    }
+
+    @Test
+    void deleteNeverTouchesFilesOutsideTheStore() throws IOException {
+        Path images = Files.createDirectories(folder.resolve("images"));
+        Path usersPhoto = folder.resolve("my-photo.png");
+        Files.write(usersPhoto, PNG);
+        Path notPng = images.resolve("notes.txt");
+        Files.writeString(notPng, "keep me");
+        LocalImageStore store = new LocalImageStore(images);
+
+        store.delete(usersPhoto.toString());
+        store.delete(images.resolve("..").resolve("my-photo.png").toString());
+        store.delete(notPng.toString());
+
+        assertTrue(Files.exists(usersPhoto));
+        assertTrue(Files.exists(notPng));
+    }
 }

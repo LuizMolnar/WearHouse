@@ -63,13 +63,19 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
             if (sourceImagePath == null || sourceImagePath.isBlank()) {
                 throw new IllegalArgumentException("Select an image of the clothing item.");
             }
-            // Validate everything before copying the image so a failure leaves no stray file.
+            // Validate everything before saving the image so a bad request leaves no stray file.
             List<String> tags = validTagIds(tagIds);
             String storedPath = storeWithoutBackground(sourceImagePath);
-            Embedding embedding = embedder.embed(storedPath);
-            ClothingItem item = new ClothingItem(UUID.randomUUID().toString(), cleanName,
-                    clothingType, storedPath, List.of(), embedding, tags);
-            repository.saveClothing(item);
+            ClothingItem item;
+            try {
+                Embedding embedding = embedder.embed(storedPath);
+                item = new ClothingItem(UUID.randomUUID().toString(), cleanName,
+                        clothingType, storedPath, List.of(), embedding, tags);
+                repository.saveClothing(item);
+            } catch (RuntimeException ex) {
+                imageStore.delete(storedPath);   // the item was not saved, so nothing uses the picture
+                throw ex;
+            }
             publish("Added \"" + item.getName() + "\" to your wardrobe.", true, false);
         });
     }
@@ -81,15 +87,24 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
             ClothingType clothingType = parseType(type);
             List<String> tags = validTagIds(tagIds);
             ClothingItem existing = find(clothingId);
-            String imagePath = existing.getImagePath();
-            Embedding embedding = existing.getEmbedding();
-            if (newImagePath != null && !newImagePath.isBlank()) {
-                imagePath = storeWithoutBackground(newImagePath);
-                embedding = embedder.embed(imagePath);   // a new picture needs a new style vector
+            boolean newImage = newImagePath != null && !newImagePath.isBlank();
+            String imagePath = newImage ? storeWithoutBackground(newImagePath) : existing.getImagePath();
+            ClothingItem updated;
+            try {
+                // A new picture needs a new style vector.
+                Embedding embedding = newImage ? embedder.embed(imagePath) : existing.getEmbedding();
+                updated = new ClothingItem(existing.getId(), cleanName, clothingType,
+                        imagePath, existing.getExtractedFeatures(), embedding, tags);
+                repository.updateClothing(updated);
+            } catch (RuntimeException ex) {
+                if (newImage) {
+                    imageStore.delete(imagePath);   // the edit failed, so the old picture stays in use
+                }
+                throw ex;
             }
-            ClothingItem updated = new ClothingItem(existing.getId(), cleanName, clothingType,
-                    imagePath, existing.getExtractedFeatures(), embedding, tags);
-            repository.updateClothing(updated);
+            if (newImage) {
+                imageStore.delete(existing.getImagePath());   // replaced, nothing uses it any more
+            }
             publish("Updated \"" + updated.getName() + "\".", false, true);
         });
     }
@@ -104,6 +119,7 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
         run(() -> {
             ClothingItem existing = find(clothingId);
             repository.deleteClothing(existing.getId());
+            imageStore.delete(existing.getImagePath());
             publish("Deleted \"" + existing.getName() + "\" from your wardrobe.", false, true);
         });
     }

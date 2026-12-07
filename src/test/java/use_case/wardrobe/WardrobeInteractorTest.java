@@ -296,6 +296,78 @@ class WardrobeInteractorTest {
         assertEquals(1, repository.items.size());
     }
 
+    // ---- image cleanup ----
+
+    @Test
+    void addClothingKeepsTheImageOfTheSavedItem() {
+        interactor.addClothing("Cap", "HAT", "cap.png", List.of());
+
+        assertNull(output.error);
+        assertTrue(imageStore.deleted.isEmpty());
+    }
+
+    @Test
+    void addClothingDeletesTheStoredImageWhenEmbeddingFails() {
+        interactor.addClothing("Cap", "HAT", "unembeddable.png", List.of());
+
+        assertEquals(List.of("stored/unembeddable.png"), imageStore.deleted);
+    }
+
+    @Test
+    void addClothingDeletesTheStoredImageWhenSaveFails() {
+        repository.saveFailure = new IllegalStateException("disk full");
+
+        interactor.addClothing("Cap", "HAT", "cap.png", List.of());
+
+        assertEquals(List.of("stored/cap.png"), imageStore.deleted);
+    }
+
+    @Test
+    void editClothingDeletesTheReplacedImage() {
+        interactor.editClothing("top-1", "Shirt", "TOP", "new.png", List.of());
+
+        assertNull(output.error);
+        assertEquals(List.of("/images/top.png"), imageStore.deleted);
+    }
+
+    @Test
+    void editClothingDeletesTheNewImageWhenTheEditFails() {
+        interactor.editClothing("top-1", "Shirt", "TOP", "unembeddable.png", List.of());
+        assertEquals(List.of("stored/unembeddable.png"), imageStore.deleted);
+
+        imageStore.deleted.clear();
+        repository.updateFailure = new IllegalStateException("disk full");
+        interactor.editClothing("top-1", "Shirt", "TOP", "new.png", List.of());
+        assertEquals(List.of("stored/new.png"), imageStore.deleted);
+        assertEquals("/images/top.png", repository.items.get(0).getImagePath());
+    }
+
+    @Test
+    void editClothingWithoutNewImageDeletesNothing() {
+        interactor.editClothing("top-1", "Shirt", "TOP", null, List.of());
+        repository.updateFailure = new IllegalStateException("disk full");
+        interactor.editClothing("top-1", "Shirt", "TOP", null, List.of());
+
+        assertTrue(imageStore.deleted.isEmpty());
+    }
+
+    @Test
+    void deleteClothingDeletesItsImage() {
+        interactor.deleteClothing("top-1");
+
+        assertEquals(List.of("/images/top.png"), imageStore.deleted);
+    }
+
+    @Test
+    void failedDeleteKeepsTheImage() {
+        repository.deleteFailure = new IllegalStateException("disk full");
+
+        interactor.deleteClothing("top-1");
+
+        assertError("Could not complete the operation. Please retry.");
+        assertTrue(imageStore.deleted.isEmpty());
+    }
+
     // ---- createTag ----
 
     @Test
@@ -455,6 +527,8 @@ class WardrobeInteractorTest {
         final List<Tag> tags = new ArrayList<>();
         RuntimeException readFailure;
         RuntimeException saveFailure;
+        RuntimeException updateFailure;
+        RuntimeException deleteFailure;
 
         @Override public List<ClothingItem> getClothing() {
             if (readFailure != null) {
@@ -469,6 +543,9 @@ class WardrobeInteractorTest {
             items.add(item);
         }
         @Override public void updateClothing(ClothingItem item) {
+            if (updateFailure != null) {
+                throw updateFailure;
+            }
             for (int i = 0; i < items.size(); i++) {
                 if (items.get(i).getId().equals(item.getId())) {
                     items.set(i, item);
@@ -476,6 +553,9 @@ class WardrobeInteractorTest {
             }
         }
         @Override public void deleteClothing(String clothingId) {
+            if (deleteFailure != null) {
+                throw deleteFailure;
+            }
             items.removeIf(c -> c.getId().equals(clothingId));
         }
         @Override public List<Tag> getTags() { return new ArrayList<>(tags); }
@@ -495,11 +575,16 @@ class WardrobeInteractorTest {
 
     private static final class FakeImageStore implements ImageStore {
         final List<String> stored = new ArrayList<>();
+        final List<String> deleted = new ArrayList<>();
 
         @Override public String storePng(byte[] png) {
             String sourcePath = new String(png, StandardCharsets.UTF_8);
             stored.add(sourcePath);
             return "stored/" + sourcePath;
+        }
+
+        @Override public void delete(String storedPath) {
+            deleted.add(storedPath);
         }
     }
 

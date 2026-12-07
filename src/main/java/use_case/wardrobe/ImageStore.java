@@ -8,4 +8,10 @@ public interface ImageStore {
      * @throws IllegalArgumentException if the bytes are not a PNG
      */
     String storePng(byte[] png);
+
+    /**
+     * Deletes a picture that {@link #storePng(byte[])} saved. Best effort: paths it did not
+     * create, or that are already gone, are left alone, and it never throws.
+     */
+    void delete(String storedPath);
 }
