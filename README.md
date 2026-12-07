@@ -28,14 +28,15 @@ at the end of the term.
 
 ### Domain: Organization
 
-Wear House helps users organize their clothing and create reusable outfits.
+Wear House is a Java Swing application for organizing clothing and creating reusable outfits.
 
-Users can register clothing with images, names, types, and optional tags. 
-They can search and manage their wardrobe, combine saved clothing into outfits, 
-and organize outfits using names and tags.
+Users can register clothing with images, names, types, and optional tags; search and manage their wardrobe; 
+and create, edit, delete, and find saved outfits.
 
-Clothing, outfits, and tags are stored locally so that users can continue using their wardrobe after restarting 
-the application.
+Clothing, outfits, tags, and their relationships are stored locally in SQLite.
+
+The application supports HTTP adapters for image background removal, image embeddings, and compatibility scoring. 
+It can also run with local stand-ins when no API URL is configured.
 
 ---
 
@@ -69,7 +70,7 @@ As a user, I want to assign tags to clothing so that I can organize and find ite
 
 As a user, I want to combine saved clothing into a named outfit so that I can reuse the combination later.
 
-### User Story 5: Manage Saved Outfits
+### User Story 5: Manage Outfits
 
 - Owner: Lynn Bae
 - Related use case: UC2
@@ -160,7 +161,7 @@ the application so that I do not need to recreate my wardrobe.
 **Success outcome:** 
 - Users can register, find, edit, and delete clothing.
 - Searching does not modify stored data.
-- Saved changes remain available across sessions through UC4.
+- Saved data remains available across sessions through UC3.
 
 
 ### Use Case 2: View and Manage Saved Clothing
@@ -170,9 +171,9 @@ the application so that I do not need to recreate my wardrobe.
 
 **Preconditions:**
 - The Outfits page has loaded.
-- The user has at least one saved clothing item for a successful creation.
+- At least one clothing item is available for successful outfit creation.
 
-**Trippers:**
+**Triggers:**
 - The user clicks + Create outfit.
 
 **Main Success Scenario:**
@@ -182,28 +183,27 @@ the application so that I do not need to recreate my wardrobe.
 4. The user selects clothing to include in the outfit.
 5. The user optionally selects tags.
 6. The user clicks Save outfit.
-7. The application validates the name and selected items.
-8. The application saves the outfit and displays it in the outfit list. the item and wardrobe display.
+7. The outfit is saved and the editor closes.
+8. The outfit list refreshes. The new outfit is visible if it matches the active name search.
 
 
 **Supporting functionality:**
-- Edit an outfit’s name, clothing selection, and tags while preserving its ID.
+- Edit an outfit’s name, clothing selection, and tags while retaining its ID.
 - Delete a saved outfit.
-- Search outfits by name.
-- Filter outfits by a selected tag.
-- Create tags and assign them to outfits.
+- Search by name and filter by tag, independently or together.
+- Create tags shared with the wardrobe.
 
 
 **Extensions:**
 - A blank name or an empty clothing selection displays a validation error.
-- If a selected clothing item or tag is no longer available, the operation is rejected.
+- Unavailable clothing or tags cause the operation to be rejected.
 - If saving fails, the application displays an error.
-- Cancelling before saving creates no outfit. Separately created tags remain saved.
+- Cancelling before saving leaves the outfit unchanged; separately created tags remain saved.
+- An edited outfit may disappear from the displayed results if it no longer matches the filters.
 
 **Success Outcomes:** 
-- An outfit containing the selected clothing is saved.
-- The original clothing remains in the wardrobe.
-- Saved outfits remain available across sessions through UC4.
+- The outfit is saved without removing the original clothing.
+- Saved data remains available across sessions through UC3.
 
 
 ### Use Case 3: Restore a Saved Wardrobe
@@ -212,30 +212,36 @@ the application so that I do not need to recreate my wardrobe.
 **Primary actor:** User
 
 **Preconditions:**
-- The user has at least one saved clothing item.
+- The user has previously saved clothing, outfits, or tags.
+
+**Trigger:**
+- The user restarts the application.
 
 **Main Success Scenario:**
-1. The user selects "Create Outfit."
-2. The application displays the user's saved clothing items.
-3. The user selects items to include in the outfit.
-4. The application displays the selected items together. 
-5. The user selects "Save Outfit."
-6. The application validates the input and saves the outfit. 
-7. The application displays the saved outfit.
+1. The user opens the application.
+2. The application opens the local database.
+3. Saved clothing, outfits, and tags are loaded.
+4. Their associations are reconstructed.
+5. The user continues viewing and managing the saved wardrobe.
+
+**Alternative flow - First use:**
+- The application creates the required database structure and starts with an empty wardrobe.
 
 **Extensions:**
-- If no clothing items are available, the application prompts
-  the user to add clothing first.
-- If no items are selected or the outfit name is missing,
-  the application displays a validation error.
-- If saving fails, the application displays an error
-  and allows the user to retry.
-- If the user cancels, no outfit is saved.
+- A database initialization or opening failure displays a startup error.
+- A database containing embeddings from a different model is rejected.
+- A missing image file cannot be displayed even if its database record remains.
 
 **Success Outcome:**
-- An outfit containing the selected clothing
-  items is saved.
-- The original clothing items remain in the wardrobe.
+- Saved wardrobe information and associations remain available across sessions.
+
+**Supporting consistency rules:**
+- Repository writes use database transactions.
+- Failed writes roll back their database changes.
+- Deleting clothing removes its outfit associations and deletes outfits left empty.
+- Deleting an outfit preserves its clothing.
+- Updates preserve existing clothing and outfit IDs.
+
 
 ### Use Case 4: Outfit suggestion
 **Owner:** Ostap Doroshenko
@@ -243,75 +249,55 @@ the application so that I do not need to recreate my wardrobe.
 **Primary actor:** User
 
 **Preconditions:**
-- The user has saved clothing items that have clear and front facing images
-- The Image Model API is configured and network access is available
-- The user has selected "Create Outfit"
+- The user is assembling or editing an outfit.
+- At least one selected clothing item belongs to a type other than the target type.
+
+**UI trigger:**
+- The user requests suggestions for a clothing type.
 
 **Main Success Scenario:**
-1. The application displays the user's saved clothing items.
-2. The user selects an item to include in the outfit.
-3. The user selects "Suggest Clothing" for a type of clothing. 
-4. The application sends the relevant clothing images and
-   associated information to the Image Model API. 
-5. The API returns a list of suggested clothing items. 
-6. The application validates that the suggested items exist
-   in the user's wardrobe.
-6. The application displays the suggested clothes. 
-7. The user selects which suggestion to accept.
-8. The user can repeat the outfit suggesting flow from step 3 onwards.
-9. The user may choose to save the outfit through the outfit-saving 
-flow described in UC3.
+1. The user selects at least one clothing item in the outfit editor.
+2. The user requests suggestions for a different clothing type, such as BOTTOM.
+3. The application retrieves all saved clothing of the target type. 
+4. The application calculates each candidate’s compatibility with the selected items outside the target type.
+5. The application ranks candidates by descending compatibility score. Ties are resolved by name, ignoring case, then by ID. 
+6. The application displays the target column in ranked order.
+7. The user selects a suggested item or replaces an existing selection.
+8. The user may request suggestions for another type or save the outfit through UC2.
 
 **Extensions:**
-- If the wardrobe is empty, the application prompts the user
-  to add clothing first.
-- If the API is unavailable or the request times out,
-  the application displays an error and allows a retry.
-- If the API response is invalid or refers to unavailable
-  clothing items, the application displays a message that
-  no valid suggestion could be generated.
+- Selected items in the target column are excluded from the scoring context but remain candidates in the ranked list.
+- No selection outside the target type produces an error requesting a selection first.
+- After the selection requirement is satisfied, an empty target column returns an empty list with a message.
+- Missing selected items, scorer failures, and invalid scores produce errors.
+- Ranking does not automatically select clothing or save an outfit.
 
-**Success outcome:** The user is able to create an outfit using suggested clothing pieces,
-which the application displays.
+**Success outcome:** 
+- Once UI integration is complete, users can choose clothing from a compatibility-ranked column.
 
 ---
 
 ## Minimal Viable Product (MVP)
 
-| Team Member | MVP Use Case | Minimum Deliverable |
-|-------------|--------------|---------------------|
-| Sarah Zhang | Use Case 1: Add and Manage Clothing | Register clothing with an image, name, and type, and display saved clothing in the wardrobe.  |
-| Lynn Bae | Use Case 2: Assemble and Save an Outfit | Select saved clothing, enter a name, and save and display an outfit.  |
-| Luiz Molnar | Use Case 3: Restore a Saved Wardrobe | Save and reload clothing, outfits, tags, and their associations across sessions. |
-| Ostap Doroshenko | Use Case 4:  Get Outfit Suggestions| Integrate the API and display suggestions based on selected clothing. This work is in development. |
+| Team Member      | MVP Use Case                            | Primary Responsibility                 |
+|------------------|-----------------------------------------|----------------------------------------|
+| Sarah Zhang      | Use Case 1: Add and Manage Clothing     | Wardrobe UI                            |
+| Lynn Bae         | Use Case 2: Assemble and Save an Outfit | Outfit UI                              |
+| Luiz Molnar      | Use Case 3: Restore a Saved Wardrobe    | Data persistence and consistency       |
+| Ostap Doroshenko | Use Case 4:  Get Outfit Suggestions     | API integration and outfit suggestions |
 
 ---
 
 ## Entities
 
-### ClothingItem
-**Description:** Contains information about individual pieces of clothing uploaded by the user.
-**Attributes**
-- id: String 
-- name: String 
-- imagePath: String 
-- type: ClothingType 
-- extractedFeatures: List<String>
-- tags: List<Tags>
+| Entity       | Main Data and Responsibility                                                               |
+|--------------|--------------------------------------------------------------------------------------------|
+| ClothingItem | id, name, type, imagePath, extractedFeatures, embedding, and tagIds                        |
+| ClothingType | Supported categories: HAT, TOP, BOTTOM, SHOES                                              |
+| Outfit       | id, name, clothingIds, and tagIds; requires a nonblank name and at least one clothing item |
+| Tag          | id and name; shared by clothing and outfits                                                |
+| Embedding    | Immutable, normalized numerical vector with dimension and cosine-similarity operations     |
 
-### Outfit
-**Description:** Contains information about which clothes the user has paired together.
-**Attributes**
-- id: String
-- name: String
-- clothingIds: List<String>
-- tags: List<Tags>
-
-### Tags
-***Description:*** Contains information about the type/style of clothes or outfit.
-**Attributes**
-- id: String
-- name: String
 
 ### Embedding
 ***Description:*** Contains immutable style vectors for each piece of clothing.
@@ -344,29 +330,18 @@ which the application displays.
 ---
 
 ## How to Run
+**Requirements**
+- JDK 11 or later; the Maven compilation target is Java 11.
+- Maven, installed separately or supplied by the development environment.
+- Network access when dependencies must be downloaded.
+- A compatible API server when API mode is enabled.
 
-1. Run Main
-2. Press "Add clothing" on the wardrobe page.
-3. Fill in the fields and select an image from user's computer.
-4. User can create tags to add to the clothing item. 
-5. Save changes and repeat as many times as needed to fill the wardrobe to user's choosing 
-6. User can press "Edit" to edit fields or delete the clothes.
-7. Switch to wardrobe page.
-8. Press "Create outfit" and fill in the fields
-9. Press "Suggest outfit" after selecting at least one clothing item.
-10. Save the outfit
+1. Install JDK 11 or later.
+2. Open the project in IntelliJ IDEA and load pom.xml as a Maven project.
+3. Select the project JDK and reload Maven dependencies.
+4. Open src/main/java/app/Main.java and run its main method.
 
----
-
-## Current functionality
-
-[Video of running the program for UC1]
-
-[Video of running the program for UC2]
-
-[Video of running the program for UC3]
-
-[Video of running the program for UC4]
+The application opens with the Wardrobe and Outfits tabs.
 
 ---
 
