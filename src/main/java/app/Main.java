@@ -89,7 +89,7 @@ public final class Main {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Wardrobe", new WardrobeView(wardrobeController, wardrobeModel));
-        tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel, suggestionViewModel, suggestionController));
+        tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel, suggestionModel, suggestionController));
         // Outfits tab needs to see clothing that was just added.
         tabs.addChangeListener(e -> {
             if (tabs.getSelectedIndex() == 1) {
