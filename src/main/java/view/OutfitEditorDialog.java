@@ -2,10 +2,14 @@ package view;
 
 import interface_adapter.outfit.OutfitController;
 import interface_adapter.outfit.OutfitViewModel;
+import interface_adapter.suggestion.SuggestionController;
+import interface_adapter.suggestion.SuggestionViewModel;
 import use_case.outfit.OutfitOutputData;
 import use_case.outfit.OutfitOutputData.ClothingData;
 import use_case.outfit.OutfitOutputData.TagData;
 import use_case.outfit.OutfitOutputData.OutfitData;
+import use_case.suggest_clothing.SuggestClothingOutputData;
+import use_case.suggest_clothing.SuggestClothingOutputData.SuggestionData;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -24,6 +28,7 @@ import java.awt.Window;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.beans.PropertyChangeListener;
 
@@ -36,18 +41,30 @@ public final class OutfitEditorDialog extends JDialog {
     private final JButton newTag = new JButton("+ New tag");
     private final JButton cancel = new JButton("Cancel");
     private final JLabel status = new JLabel(" ");
+    private final Map<String, JPanel> columnLists = new LinkedHashMap<>();
+    private final Map<String, JPanel> cards = new LinkedHashMap<>();
+    private final List<JButton> suggestButtons = new ArrayList<>();
     private final OutfitViewModel model;
+    private final SuggestionViewModel suggestionViewModel;
     private final PropertyChangeListener listener;
+    private final PropertyChangeListener suggestionListener;
 
-    public OutfitEditorDialog(Window owner, OutfitController controller, OutfitViewModel model) {
-        this(owner, controller, model, null);
+    public OutfitEditorDialog(Window owner,
+                              OutfitController controller,
+                              OutfitViewModel model,
+                              SuggestionViewModel suggestionViewModel,
+                              SuggestionController suggestionController) {
+        this(owner, controller, model, suggestionViewModel, suggestionController, null);
     }
 
     /** An existing outfit opens with its name, clothing and tags preselected. */
     public OutfitEditorDialog(Window owner, OutfitController controller, OutfitViewModel model,
+                              SuggestionViewModel suggestionViewModel,
+                              SuggestionController suggestionController,
                               OutfitData existing) {
         super(owner, existing == null ? "Create outfit" : "Edit outfit", ModalityType.APPLICATION_MODAL);
         this.model = model;
+        this.suggestionViewModel = suggestionViewModel;
         if (existing != null) {
             name.setText(existing.name);
             save.setText("Save changes");
@@ -79,13 +96,22 @@ public final class OutfitEditorDialog extends JDialog {
                 JPanel card = new JPanel(new BorderLayout());
                 card.add(new ClothingCardPanel(item), BorderLayout.CENTER);
                 card.add(choice, BorderLayout.SOUTH);
+                cards.put(item.id, card);
                 list.add(card);
             }
             if (list.getComponentCount() == 0) {
                 list.add(new JLabel("No clothing yet"));
             }
+
             JPanel column = new JPanel(new BorderLayout());
             column.setBorder(BorderFactory.createTitledBorder(category));
+
+            JButton suggestion = new JButton("Suggest");
+            suggestion.addActionListener(e ->
+                    suggestionController.suggest(selected(clothingChoices), category));
+            suggestButtons.add(suggestion);
+            columnLists.put(category, list);
+            column.add(suggestion, BorderLayout.NORTH);
             column.add(new JScrollPane(list), BorderLayout.CENTER);
             columns.add(column);
         }
@@ -138,9 +164,56 @@ public final class OutfitEditorDialog extends JDialog {
             }
         };
         model.addListener(listener);
+        suggestionListener = event -> {
+            switch (event.getPropertyName()) {
+                case "error":
+                    JOptionPane.showMessageDialog(this, event.getNewValue(),
+                            "Unable to complete request", JOptionPane.ERROR_MESSAGE);
+                    break;
+                case "busy":
+                    boolean enabled = !((Boolean) event.getNewValue());
+                    for (JButton button : suggestButtons) {
+                        button.setEnabled(enabled);
+                    }
+                    break;
+                case "state":
+                    showSuggestions((SuggestClothingOutputData) event.getNewValue());
+                    break;
+                default:
+                    break;
+            }
+        };
+        suggestionViewModel.addListener(suggestionListener);
         setSize(830, 580);
         setLocationRelativeTo(owner);
     }
+    /** Reorders one column to the ranked list and writes each score on its checkbox. */
+    private void showSuggestions(SuggestClothingOutputData data) {
+        if (data == null) {
+            return;
+        }
+        JPanel list = columnLists.get(data.targetType);
+        if (list == null || data.suggestions.isEmpty()) {
+            if (!data.message.isBlank()) {
+                status.setText(data.message);
+            }
+            return;
+        }
+        list.removeAll();
+        for (SuggestionData suggestion : data.suggestions) {
+            JPanel card = cards.get(suggestion.id);
+            JCheckBox choice = clothingChoices.get(suggestion.id);
+            if (card == null || choice == null) {
+                continue;
+            }
+            choice.setText(String.format(Locale.ROOT, "Select (%.2f)", suggestion.score));
+            list.add(card);
+        }
+        status.setText(data.message.isBlank() ? "Best matches first." : data.message);
+        list.revalidate();
+        list.repaint();
+    }
+
     private List<String> selected(Map<String, JCheckBox> choices) {
         List<String> result = new ArrayList<>();
         choices.forEach((id, box) -> {
@@ -165,6 +238,9 @@ public final class OutfitEditorDialog extends JDialog {
     @Override public void dispose() {
         if (listener != null) {
             model.removeListener(listener);
+        }
+        if (suggestionListener != null) {
+            suggestionViewModel.removeListener(suggestionListener);
         }
         super.dispose();
     }
