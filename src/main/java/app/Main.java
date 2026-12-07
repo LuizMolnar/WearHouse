@@ -80,15 +80,14 @@ public final class Main {
         SuggestClothingInputBoundary suggestInteractor = new SuggestClothingInteractor(
                 repository, models.getScorer(), new SuggestionPresenter(suggestionModel));
         SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionModel);
-        // For delete warning: which outfits use the item that user wants to delete
-        // TODO: Pass the usageModel and usageController into the outfit editor.
         ClothingUsageViewModel usageModel = new ClothingUsageViewModel();
         CheckClothingUsageInputBoundary usageInteractor = new CheckClothingUsageInteractor(
                 repository, new ClothingUsagePresenter(usageModel));
         ClothingUsageController usageController = new ClothingUsageController(usageInteractor, usageModel);
 
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Wardrobe", new WardrobeView(wardrobeController, wardrobeModel));
+        tabs.addTab("Wardrobe", new WardrobeView(
+                wardrobeController, wardrobeModel, usageModel, usageController));
         tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel, suggestionModel, suggestionController));
         // Outfits tab needs to see clothing that was just added.
         tabs.addChangeListener(e -> {

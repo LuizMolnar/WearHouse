@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.clothing_usage.ClothingUsageController;
+import interface_adapter.clothing_usage.ClothingUsageViewModel;
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.outfit.OutfitOutputData.ClothingData;
@@ -42,14 +44,18 @@ public final class EditClothingDialog extends JDialog {
     private final JButton delete = new JButton("Delete");
     private final JButton cancel = new JButton("Cancel");
     private final WardrobeViewModel model;
+    private final ClothingUsageViewModel usageModel;
     private final PropertyChangeListener listener;
+    private final PropertyChangeListener usageListener;
     /** Empty means "keep the current image". */
     private String newImagePath = "";
 
     public EditClothingDialog(Window owner, WardrobeController controller,
-                              WardrobeViewModel model, ClothingData item) {
+                              WardrobeViewModel model, ClothingUsageViewModel usageModel,
+                              ClothingUsageController usageController, ClothingData item) {
         super(owner, "Edit clothing", ModalityType.APPLICATION_MODAL);
         this.model = model;
+        this.usageModel = usageModel;
         this.name = new JTextField(item.name, 20);
         this.type.setSelectedItem(item.category);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -102,23 +108,13 @@ public final class EditClothingDialog extends JDialog {
         save.addActionListener(e -> controller.editClothing(
                 item.id, name.getText(), (String) type.getSelectedItem(), newImagePath,
                 tagPicker.getSelectedIds()));
-        delete.addActionListener(e -> {
-            if (JOptionPane.showConfirmDialog(this,
-                    "Delete \"" + item.name + "\" from your wardrobe?", "Confirm deletion",
-                    JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                controller.deleteClothing(item.id);
-            }
-        });
+        delete.addActionListener(e -> usageController.checkUsage(item.id));
         cancel.addActionListener(e -> dispose());
         getRootPane().setDefaultButton(save);
 
         listener = event -> {
             if (event.getPropertyName().equals("busy")) {
-                boolean enabled = !((Boolean) event.getNewValue());
-                save.setEnabled(enabled); delete.setEnabled(enabled);
-                cancel.setEnabled(enabled); chooseImage.setEnabled(enabled);
-                newTag.setEnabled(enabled);
-                setDefaultCloseOperation(enabled ? DISPOSE_ON_CLOSE : DO_NOTHING_ON_CLOSE);
+                setButtonsEnabled(!((Boolean) event.getNewValue()));
             } else if (event.getPropertyName().equals("state")) {
                 if (model.getState().itemUpdated) {
                     dispose();
@@ -128,8 +124,48 @@ public final class EditClothingDialog extends JDialog {
             }
         };
         model.addListener(listener);
+        usageListener = event -> {
+            switch (event.getPropertyName()) {
+                case "usage":
+                    if (item.id.equals(usageModel.getClothingId())) {
+                        confirmDelete(controller, item);
+                    }
+                    break;
+                case "error":
+                    JOptionPane.showMessageDialog(this, event.getNewValue(),
+                            "Unable to complete request", JOptionPane.ERROR_MESSAGE);
+                    break;
+                case "busy":
+                    setButtonsEnabled(!((Boolean) event.getNewValue()));
+                    break;
+                default:
+                    break;
+            }
+        };
+        usageModel.addListener(usageListener);
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    private void setButtonsEnabled(boolean enabled) {
+        save.setEnabled(enabled);
+        delete.setEnabled(enabled);
+        cancel.setEnabled(enabled);
+        chooseImage.setEnabled(enabled);
+        newTag.setEnabled(enabled);
+        setDefaultCloseOperation(enabled ? DISPOSE_ON_CLOSE : DO_NOTHING_ON_CLOSE);
+    }
+
+    /** Asks after the usage check. The warning is empty when no outfit contains the item. */
+    private void confirmDelete(WardrobeController controller, ClothingData item) {
+        String message = "Delete \"" + item.name + "\" from your wardrobe?";
+        if (!usageModel.getWarning().isBlank()) {
+            message = message + "\n\n" + usageModel.getWarning();
+        }
+        if (JOptionPane.showConfirmDialog(this, message, "Confirm deletion",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            controller.deleteClothing(item.id);
+        }
     }
 
     private void chooseNewImage() {
@@ -166,6 +202,9 @@ public final class EditClothingDialog extends JDialog {
     @Override public void dispose() {
         if (listener != null) {
             model.removeListener(listener);
+        }
+        if (usageListener != null) {
+            usageModel.removeListener(usageListener);
         }
         super.dispose();
     }

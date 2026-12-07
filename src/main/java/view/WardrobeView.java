@@ -1,5 +1,7 @@
 package view;
 
+import interface_adapter.clothing_usage.ClothingUsageController;
+import interface_adapter.clothing_usage.ClothingUsageViewModel;
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobeViewModel;
 import use_case.wardrobe.WardrobeOutputData;
@@ -43,11 +45,17 @@ public final class WardrobeView extends JPanel {
     private final List<JButton> editButtons = new ArrayList<>();
     private final WardrobeController controller;
     private final WardrobeViewModel model;
+    private final ClothingUsageViewModel usageModel;
+    private final ClothingUsageController usageController;
     private boolean busy;
     private boolean updatingTagFilter;
 
-    public WardrobeView(WardrobeController controller, WardrobeViewModel model) {
-        this.controller = controller; this.model = model;
+    public WardrobeView(WardrobeController controller, WardrobeViewModel model,
+                        ClothingUsageViewModel usageModel, ClothingUsageController usageController) {
+        this.controller = controller;
+        this.model = model;
+        this.usageModel = usageModel;
+        this.usageController = usageController;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -154,7 +162,8 @@ public final class WardrobeView extends JPanel {
         edit.setFocusable(false);
         edit.setEnabled(!busy);
         edit.addActionListener(e -> new EditClothingDialog(
-                SwingUtilities.getWindowAncestor(this), controller, model, item).setVisible(true));
+                SwingUtilities.getWindowAncestor(this), controller, model,
+                usageModel, usageController, item).setVisible(true));
         editButtons.add(edit);
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
