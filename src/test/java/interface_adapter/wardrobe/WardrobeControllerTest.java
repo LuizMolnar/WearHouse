@@ -149,8 +149,11 @@ class WardrobeControllerTest {
         @Override public void load() {
             CountDownLatch g = gate;
             if (g != null) {
-                try { g.await(5, TimeUnit.SECONDS); }
-                catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+                try {
+                    g.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
             }
             record("load");
         }
@@ -161,8 +164,13 @@ class WardrobeControllerTest {
                                            List<String> tagIds) {
             record("edit:" + id + "|" + name + "|" + type + "|" + path + "|" + tagIds);
         }
-        @Override public void deleteClothing(String id) { record("delete:" + id); }
-        @Override public void createTag(String name) { record("createTag:" + name); }
+        @Override public void deleteClothing(String id) {
+            record("delete:" + id);
+        }
+
+        @Override public void createTag(String name) {
+            record("createTag:" + name);
+        }
         @Override public void filterClothing(String query, String type, String tagId) {
             record("filter:" + query + "|" + type + "|" + tagId);
         }

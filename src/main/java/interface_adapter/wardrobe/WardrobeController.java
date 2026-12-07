@@ -14,8 +14,13 @@ public final class WardrobeController {
     public WardrobeController(WardrobeInputBoundary input, WardrobeViewModel model) {
         this.input = input; this.model = model;
     }
-    public void load() { submit(input::load); }
-    public void createTag(String name) { submit(() -> input.createTag(name)); }
+    public void load() {
+        submit(input::load);
+    }
+
+    public void createTag(String name) {
+        submit(() -> input.createTag(name));
+    }
     public void addClothing(String name, String type, String imagePath, List<String> tagIds) {
         List<String> tagSnapshot = List.copyOf(tagIds);
         submit(() -> input.addClothing(name, type, imagePath, tagSnapshot));
@@ -47,11 +52,17 @@ public final class WardrobeController {
         busy = true;
         model.setBusy(true);
         new SwingWorker<Void, Void>() {
-            protected Void doInBackground() { action.run(); return null; }
+            protected Void doInBackground() {
+                action.run();
+                return null;
+            }
+
             protected void done() {
-                try { get(); }
-                catch (Exception ex) { model.showError("Unexpected error. Please retry."); }
-                finally {
+                try {
+                    get();
+                } catch (Exception ex) {
+                    model.showError("Unexpected error. Please retry.");
+                } finally {
                     busy = false;
                     model.setBusy(false);
                     Runnable next = pendingFilter;

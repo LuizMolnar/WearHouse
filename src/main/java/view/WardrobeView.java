@@ -79,11 +79,23 @@ public final class WardrobeView extends JPanel {
                 SwingUtilities.getWindowAncestor(this), controller, model).setVisible(true));
         // The view only reports what the user chose; the use case decides what matches.
         typeFilter.addActionListener(e -> requestFilter());
-        tagFilter.addActionListener(e -> { if (!updatingTagFilter) requestFilter(); });
+        tagFilter.addActionListener(e -> {
+            if (!updatingTagFilter) {
+                requestFilter();
+            }
+        });
         search.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { requestFilter(); }
-            public void removeUpdate(DocumentEvent e) { requestFilter(); }
-            public void changedUpdate(DocumentEvent e) { requestFilter(); }
+            public void insertUpdate(DocumentEvent e) {
+                requestFilter();
+            }
+
+            public void removeUpdate(DocumentEvent e) {
+                requestFilter();
+            }
+
+            public void changedUpdate(DocumentEvent e) {
+                requestFilter();
+            }
         });
 
         model.addListener(event -> {

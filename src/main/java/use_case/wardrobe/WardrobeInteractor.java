@@ -207,8 +207,12 @@ public final class WardrobeInteractor implements WardrobeInputBoundary {
     }
 
     private void run(Runnable action) {
-        try { action.run(); }
-        catch (IllegalArgumentException ex) { output.presentError(ex.getMessage()); }
-        catch (RuntimeException ex) { output.presentError("Could not complete the operation. Please retry."); }
+        try {
+            action.run();
+        } catch (IllegalArgumentException ex) {
+            output.presentError(ex.getMessage());
+        } catch (RuntimeException ex) {
+            output.presentError("Could not complete the operation. Please retry.");
+        }
     }
 }

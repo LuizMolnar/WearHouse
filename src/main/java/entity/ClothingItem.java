@@ -30,11 +30,31 @@ public final class ClothingItem {
         this(id, name, type, imagePath, extractedFeatures, embedding, List.of());
     }
 
-    public String getId() { return id; }
-    public String getName() { return name; }
-    public ClothingType getType() { return type; }
-    public String getImagePath() { return imagePath; }
-    public List<String> getExtractedFeatures() { return extractedFeatures; }
-    public Embedding getEmbedding() { return embedding; }
-    public List<String> getTagIds() { return tagIds; }
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public ClothingType getType() {
+        return type;
+    }
+
+    public String getImagePath() {
+        return imagePath;
+    }
+
+    public List<String> getExtractedFeatures() {
+        return extractedFeatures;
+    }
+
+    public Embedding getEmbedding() {
+        return embedding;
+    }
+
+    public List<String> getTagIds() {
+        return tagIds;
+    }
 }

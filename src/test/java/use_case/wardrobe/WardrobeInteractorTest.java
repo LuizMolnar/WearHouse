@@ -558,8 +558,13 @@ class WardrobeInteractorTest {
             }
             items.removeIf(c -> c.getId().equals(clothingId));
         }
-        @Override public List<Tag> getTags() { return new ArrayList<>(tags); }
-        @Override public void saveTag(Tag tag) { tags.add(tag); }
+        @Override public List<Tag> getTags() {
+            return new ArrayList<>(tags);
+        }
+
+        @Override public void saveTag(Tag tag) {
+            tags.add(tag);
+        }
     }
 
     /** Pretends to cut out the photo: the "PNG" is just the source path's bytes. */
@@ -609,8 +614,17 @@ class WardrobeInteractorTest {
         WardrobeOutputData last;
         String error;
 
-        @Override public void present(WardrobeOutputData data) { last = data; }
-        @Override public void presentError(String message) { error = message; }
-        void reset() { last = null; error = null; }
+        @Override public void present(WardrobeOutputData data) {
+            last = data;
+        }
+
+        @Override public void presentError(String message) {
+            error = message;
+        }
+
+        void reset() {
+            last = null;
+            error = null;
+        }
     }
 }

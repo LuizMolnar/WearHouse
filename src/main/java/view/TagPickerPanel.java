@@ -51,7 +51,11 @@ public final class TagPickerPanel extends JPanel {
 
     public List<String> getSelectedIds() {
         List<String> result = new ArrayList<>();
-        choices.forEach((id, choice) -> { if (choice.isSelected()) result.add(id); });
+        choices.forEach((id, choice) -> {
+            if (choice.isSelected()) {
+                result.add(id);
+            }
+        });
         return result;
     }
 }
