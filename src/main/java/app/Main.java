@@ -13,6 +13,11 @@ import interface_adapter.suggestion.SuggestionViewModel;
 import interface_adapter.wardrobe.WardrobeController;
 import interface_adapter.wardrobe.WardrobePresenter;
 import interface_adapter.wardrobe.WardrobeViewModel;
+import interface_adapter.clothing_usage.ClothingUsageController;
+import interface_adapter.clothing_usage.ClothingUsagePresenter;
+import interface_adapter.clothing_usage.ClothingUsageViewModel;
+import use_case.check_clothing_usage.CheckClothingUsageInputBoundary;
+import use_case.check_clothing_usage.CheckClothingUsageInteractor;
 import use_case.outfit.OutfitInputBoundary;
 import use_case.outfit.OutfitInteractor;
 import use_case.suggest_clothing.SuggestClothingInputBoundary;
@@ -71,10 +76,16 @@ public final class Main {
         OutfitController outfitController = new OutfitController(outfitInteractor, outfitModel);
 
         // Suggest clothing use case (UC4)
-        SuggestionViewModel suggestionViewModel = new SuggestionViewModel();
+        SuggestionViewModel suggestionModel = new SuggestionViewModel();
         SuggestClothingInputBoundary suggestInteractor = new SuggestClothingInteractor(
-                repository, models.getScorer(), new SuggestionPresenter(suggestionViewModel));
-        SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionViewModel);
+                repository, models.getScorer(), new SuggestionPresenter(suggestionModel));
+        SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionModel);
+        // For delete warning: which outfits use the item that user wants to delete
+        // TODO: Pass the usageModel and usageController into the outfit editor.
+        ClothingUsageViewModel usageModel = new ClothingUsageViewModel();
+        CheckClothingUsageInputBoundary usageInteractor = new CheckClothingUsageInteractor(
+                repository, new ClothingUsagePresenter(usageModel));
+        ClothingUsageController usageController = new ClothingUsageController(usageInteractor, usageModel);
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Wardrobe", new WardrobeView(wardrobeController, wardrobeModel));
