@@ -71,15 +71,14 @@ public final class Main {
         OutfitController outfitController = new OutfitController(outfitInteractor, outfitModel);
 
         // Suggest clothing use case (UC4)
-        // TODO: Pass the suggestionModel and suggestionController into the outfit editor.
-        SuggestionViewModel suggestionModel = new SuggestionViewModel();
+        SuggestionViewModel suggestionViewModel = new SuggestionViewModel();
         SuggestClothingInputBoundary suggestInteractor = new SuggestClothingInteractor(
-                repository, models.getScorer(), new SuggestionPresenter(suggestionModel));
-        SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionModel);
+                repository, models.getScorer(), new SuggestionPresenter(suggestionViewModel));
+        SuggestionController suggestionController = new SuggestionController(suggestInteractor, suggestionViewModel);
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Wardrobe", new WardrobeView(wardrobeController, wardrobeModel));
-        tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel));
+        tabs.addTab("Outfits", new OutfitView(outfitController, outfitModel, suggestionViewModel, suggestionController));
         // Outfits tab needs to see clothing that was just added.
         tabs.addChangeListener(e -> {
             if (tabs.getSelectedIndex() == 1) {

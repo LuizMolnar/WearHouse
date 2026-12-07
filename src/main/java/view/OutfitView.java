@@ -2,6 +2,8 @@ package view;
 
 import interface_adapter.outfit.OutfitController;
 import interface_adapter.outfit.OutfitViewModel;
+import interface_adapter.suggestion.SuggestionViewModel;
+import interface_adapter.suggestion.SuggestionController;
 import use_case.outfit.OutfitOutputData;
 import use_case.outfit.OutfitOutputData.TagData;
 import use_case.outfit.OutfitOutputData.OutfitData;
@@ -38,12 +40,20 @@ public final class OutfitView extends JPanel {
     private final java.util.ArrayList<JButton> rowButtons = new java.util.ArrayList<>();
     private final OutfitController controller;
     private final OutfitViewModel model;
+    private final SuggestionViewModel suggestionViewModel;
+    private final SuggestionController suggestionController;
     private boolean busy;
     private String selectedTagId;
     private boolean tagSelectionPending;
 
-    public OutfitView(OutfitController controller, OutfitViewModel model) {
-        this.controller = controller; this.model = model;
+    public OutfitView(OutfitController controller,
+                      OutfitViewModel model,
+                      SuggestionViewModel suggestionViewModel,
+                      SuggestionController suggestionController) {
+        this.controller = controller;
+        this.model = model;
+        this.suggestionViewModel = suggestionViewModel;
+        this.suggestionController = suggestionController;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         JPanel toolbar = new JPanel(new GridLayout(0, 1));
@@ -79,7 +89,8 @@ public final class OutfitView extends JPanel {
         });
 
         create.addActionListener(e -> new OutfitEditorDialog(
-                SwingUtilities.getWindowAncestor(this), controller, model).setVisible(true));
+                SwingUtilities.getWindowAncestor(this),
+                controller, model, suggestionViewModel, suggestionController).setVisible(true));
         filter.addActionListener(e -> showFilters());
         refresh.addActionListener(e -> requestFilter());
         newTag.addActionListener(e -> {
@@ -185,7 +196,9 @@ public final class OutfitView extends JPanel {
             JButton delete = new JButton("Delete");
             JButton edit = new JButton("Edit");
             edit.addActionListener(e -> new OutfitEditorDialog(
-                    SwingUtilities.getWindowAncestor(this), controller, model, outfit).setVisible(true));
+                    SwingUtilities.getWindowAncestor(this),
+                    controller, model,
+                    suggestionViewModel, suggestionController, outfit).setVisible(true));
             delete.addActionListener(e -> {
                 if (JOptionPane.showConfirmDialog(this, "Delete this outfit?", "Confirm deletion",
                         JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
