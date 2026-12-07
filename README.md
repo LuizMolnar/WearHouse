@@ -1,17 +1,3 @@
-# Team Project
-
-Please keep this up-to-date with information about your project throughout the term.
-
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
-
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
-
 # Project Name: Wear House
 
 ## Team Information
@@ -35,8 +21,10 @@ and create, edit, delete, and find saved outfits.
 
 Clothing, outfits, tags, and their relationships are stored locally in SQLite.
 
-The application supports HTTP adapters for image background removal, image embeddings, and compatibility scoring. 
-It can also run with local stand-ins when no API URL is configured.
+Uploaded clothing photos have their background removed automatically, and the Wear House API turns each item into a
+style vector. In the outfit editor, the application can then rank a whole clothing column by how well each item matches
+the clothing already selected. Without the API, the application runs with local stand-ins (no background removal,
+placeholder rankings).
 
 ---
 
@@ -80,15 +68,15 @@ As a user, I want to edit, delete, and find saved outfits so that I can maintain
 ### User Story 6: Receive Outfit Suggestions
 
 - Owner: Ostap Doroshenko
-- Related use case: UC3
+- Related use case: UC4
 
-As a user, I want suggestions based on a selected clothing item so that I can discover suitable combinations 
-from my wardrobe.
+As a user, I want the clothing of one type to be ranked by how well it matches the items I have already
+selected, so that I can quickly find suitable combinations from my wardrobe.
 
 ### User Story 7: Keep My Wardrobe Between Sessions
 
 - Owner: Luiz Molnar
-- Related use case: UC4
+- Related use case: UC3
 
 As a user, I want my clothing, outfits, tags, and their associations to remain available after restarting 
 the application so that I do not need to recreate my wardrobe.
@@ -102,23 +90,24 @@ the application so that I do not need to recreate my wardrobe.
 
 **Primary actor:** User
 
-**Precondition:** 
+**Precondition(s):** 
 - The application is running and the Wardrobe page has loaded.
 - To add clothing, the user has an image available on their device.
 
-**Trigger:** 
+**Trigger(s):** 
 - The user clicks Add Clothing.
 - The user changes the wardrobe search or filters.
 - The user clicks Edit on a clothing card.
 
-**Main success scenario — Add clothing:**
+**Main Success Scenario — Add clothing:**
 1. The user clicks Add Clothing.
 2. The application opens the Add clothing dialog.
 3. The user chooses an image and sees a preview when available.
 4. The user enters a name and selects HAT, TOP, BOTTOM, or SHOES.
 5. The user optionally selects tags.
 6. The user clicks Save.
-7. The application validates the input and saves the clothing item.
+7. The application validates the input, removes the image background, computes
+   the item's style vector, and saves the clothing item with the background-free image.
 8. The dialog closes and the wardrobe list refreshes using the current filters.
 
 **Alternative flow — Search and filter:**
@@ -137,9 +126,12 @@ the application so that I do not need to recreate my wardrobe.
 
 **Alternative flow — Delete clothing:**
 1. The user clicks Delete in the Edit clothing dialog.
-2. The application requests confirmation.
-3. The user confirms.
-4. The application deletes the clothing and refreshes the wardrobe.
+2. The application checks which saved outfits contain the item.
+3. The application requests confirmation. If outfits use the item, the confirmation lists them
+   and names any outfit that will be deleted because the item is its only piece.
+4. The user confirms.
+5. The application deletes the clothing, removes it from its outfits, deletes outfits left empty,
+   deletes the item's stored image, and refreshes the wardrobe.
 
 **Supporting tag functionality:**
 - The user can create a tag through + New tag in the Add or Edit dialog.
@@ -156,24 +148,26 @@ the application so that I do not need to recreate my wardrobe.
 - Cancelling before saving leaves the clothing unchanged. Tags created separately remain saved.
 - Cancelling deletion keeps the clothing.
 - A saved or edited item may not appear if it does not match the current filters.
+- If background removal or image analysis fails (e.g. no clothing is found in the photo, or the API is unavailable), the
+  application displays an error and nothing is saved.
 
 
-**Success outcome:** 
+**Successful Outcome:** 
 - Users can register, find, edit, and delete clothing.
 - Searching does not modify stored data.
 - Saved data remains available across sessions through UC3.
 
 
-### Use Case 2: View and Manage Saved Clothing
+### Use Case 2: Assemble and Manage Outfits
 **Owner:** Lynn Bae
 
 **Primary actor:** User
 
-**Preconditions:**
+**Precondition(s):**
 - The Outfits page has loaded.
 - At least one clothing item is available for successful outfit creation.
 
-**Triggers:**
+**Trigger(s):**
 - The user clicks + Create outfit.
 
 **Main Success Scenario:**
@@ -201,7 +195,7 @@ the application so that I do not need to recreate my wardrobe.
 - Cancelling before saving leaves the outfit unchanged; separately created tags remain saved.
 - An edited outfit may disappear from the displayed results if it no longer matches the filters.
 
-**Success Outcomes:** 
+**Successful Outcome:** 
 - The outfit is saved without removing the original clothing.
 - Saved data remains available across sessions through UC3.
 
@@ -211,10 +205,10 @@ the application so that I do not need to recreate my wardrobe.
 
 **Primary actor:** User
 
-**Preconditions:**
+**Precondition(s):**
 - The user has previously saved clothing, outfits, or tags.
 
-**Trigger:**
+**Trigger(s):**
 - The user restarts the application.
 
 **Main Success Scenario:**
@@ -232,7 +226,7 @@ the application so that I do not need to recreate my wardrobe.
 - A database containing embeddings from a different model is rejected.
 - A missing image file cannot be displayed even if its database record remains.
 
-**Success Outcome:**
+**Successful Outcome:**
 - Saved wardrobe information and associations remain available across sessions.
 
 **Supporting consistency rules:**
@@ -243,23 +237,23 @@ the application so that I do not need to recreate my wardrobe.
 - Updates preserve existing clothing and outfit IDs.
 
 
-### Use Case 4: Outfit suggestion
+### Use Case 4: Suggest Compatible Clothing
 **Owner:** Ostap Doroshenko
 
 **Primary actor:** User
 
-**Preconditions:**
+**Precondition(s):**
 - The user is assembling or editing an outfit.
-- At least one selected clothing item belongs to a type other than the target type.
 
-**UI trigger:**
+**Trigger(s):**
 - The user requests suggestions for a clothing type.
 
 **Main Success Scenario:**
 1. The user selects at least one clothing item in the outfit editor.
 2. The user requests suggestions for a different clothing type, such as BOTTOM.
 3. The application retrieves all saved clothing of the target type. 
-4. The application calculates each candidate’s compatibility with the selected items outside the target type.
+4. The application sends the style vectors of the selected items and the candidates to the compatibility scorer
+   (the Wear House API, or local cosine similarity without it), which returns one score per candidate.
 5. The application ranks candidates by descending compatibility score. Ties are resolved by name, ignoring case, then by ID. 
 6. The application displays the target column in ranked order.
 7. The user selects a suggested item or replaces an existing selection.
@@ -272,19 +266,19 @@ the application so that I do not need to recreate my wardrobe.
 - Missing selected items, scorer failures, and invalid scores produce errors.
 - Ranking does not automatically select clothing or save an outfit.
 
-**Success outcome:** 
+**Successful Outcome:** 
 - Once UI integration is complete, users can choose clothing from a compatibility-ranked column.
 
 ---
 
 ## Minimal Viable Product (MVP)
 
-| Team Member      | MVP Use Case                            | Primary Responsibility                 |
-|------------------|-----------------------------------------|----------------------------------------|
-| Sarah Zhang      | Use Case 1: Add and Manage Clothing     | Wardrobe UI                            |
-| Lynn Bae         | Use Case 2: Assemble and Save an Outfit | Outfit UI                              |
-| Luiz Molnar      | Use Case 3: Restore a Saved Wardrobe    | Data persistence and consistency       |
-| Ostap Doroshenko | Use Case 4:  Get Outfit Suggestions     | API integration and outfit suggestions |
+| Team Member      | MVP Use Case                                   | Primary Responsibility                 |
+|------------------|------------------------------------------------|----------------------------------------|
+| Sarah Zhang      | Use Case 1: Add and Manage Clothing            | Wardrobe UI                            |
+| Lynn Bae         | Use Case 2: Assemble and Manage Outfits        | Outfit UI                              |
+| Luiz Molnar      | Use Case 3: Restore a Saved Wardrobe           | Data persistence and consistency       |
+| Ostap Doroshenko | Use Case 4: Suggest Compatible Clothing        | API integration and outfit suggestions |
 
 ---
 
@@ -298,24 +292,39 @@ the application so that I do not need to recreate my wardrobe.
 | Tag          | id and name; shared by clothing and outfits                                                |
 | Embedding    | Immutable, normalized numerical vector with dimension and cosine-similarity operations     |
 
-
-### Embedding
-***Description:*** Contains immutable style vectors for each piece of clothing.
-**Attributes**
-- values: float[]
-
 ---
 
 ## API Usage
 
-**API Name:**
+**API Name:** Wear House API (an external web API)
 
-**Documentation:** [Link]
+**Documentation:** [wearhouse-api repository](https://github.com/doroshtapgh/wearhouse-api)
+
+The application never runs machine-learning models itself. All model work happens on the API server,
+and the application talks to it over HTTP through small adapters in `data_access/api`.
+
+| Endpoint | Model | When the application calls it |
+|---|---|---|
+| `GET /v1/health` | – | Health check (`{"status":"ok"}`, or 503 while models load) |
+| `GET /v1/info` | – | Once at startup: reads the embedding model name and vector size |
+| `POST /v1/remove-background` | RMBG-1.4 | When clothing is added or its image is replaced. Raw JPEG/PNG/WebP in, transparent PNG cropped to the clothing out |
+| `POST /v1/embed` | FashionCLIP | Right after background removal: the cut-out PNG in, a style vector out |
+| `POST /v1/score-compatibility` | – (cosine similarity on the vectors) | When the user requests suggestions: selected items and candidates in, one score per candidate out |
 
 **How it is used in the program:**
-- Analyzes clothing images and associated labels.
-- Suggests combinations using items in the user's wardrobe.
-- Returns clothing item identifiers so the application can display the corresponding saved items.
+- Uploaded photos have their background removed immediately; only the transparent PNG is stored.
+- Each clothing item stores its style vector (embedding) in the local database.
+- Suggestions send the stored vectors to the API, which only scores them; the application sorts the
+  whole target column from most to least compatible.
+- Errors come back as `{"error":{"code":"...","message":"..."}}`. 4xx messages (e.g. no clothing found
+  in the photo) are shown to the user; server errors, timeouts and an unreachable server show a retry message.
+- An optional API key is sent in the `X-Api-Key` header.
+
+**Without the API**, the application uses local stand-ins so it can still be developed and tested:
+images are converted to PNG without removing the background, style vectors are deterministic fakes,
+and compatibility is plain cosine similarity.
+
+**Model licenses:** FashionCLIP is MIT-licensed. RMBG-1.4 is free for non-commercial use only.
 
 ---
 
@@ -343,8 +352,36 @@ the application so that I do not need to recreate my wardrobe.
 
 The application opens with the Wardrobe and Outfits tabs.
 
+**Running with the Wear House API**
+1. Start the API server (see its repository).
+2. In IntelliJ: Run → Edit Configurations → Main → Environment variables, set
+   `WEARHOUSE_API_URL=http://localhost:8000` (use the server's address), and
+   `WEARHOUSE_API_KEY=...` if the server requires a key.
+3. Run `Main`. The window title shows which mode is active.
+
+If `WEARHOUSE_API_URL` is set but the server cannot be reached, the application shows an error and exits.
+Leave the variable unset to run with the local stand-ins.
+
+**Switching between local mode and the API:** the database remembers which embedding model created it
+and refuses to mix vectors from different models. When switching, delete `data/wardrobe.db` and the
+`wardrobe_images/` folder once, then re-add your clothing.
+
+**Running the tests:** `mvn test`. The API tests use an in-process fake server, so no real API is needed.
+
 ---
 
 ## Notes
 
-[Any additional project information.]
+**Architecture:** the project follows Clean Architecture: `entity` → `use_case` (interactors and ports)
+→ `interface_adapter` (controllers, presenters, view models) → `data_access` and `view`, wired together in
+`app/Main`. Use cases depend only on ports (interfaces such as `WardrobeRepository`, `BackgroundRemover`,
+`ClothingEmbedder`, `CompatibilityScorer`), so local and API implementations can be swapped without
+changing business logic.
+
+**Storage:**
+- `data/wardrobe.db`: SQLite database (clothing, embeddings, outfits, tags). Every write is a single transaction.
+- `wardrobe_images/`: background-free PNGs. An image is deleted when its clothing is deleted or its picture
+  is replaced, and when adding or editing fails after the image was saved.
+
+**Responsiveness:** controllers run every use case on a background thread (`SwingWorker`), so network and
+database calls never freeze the window.
