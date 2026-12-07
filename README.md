@@ -299,7 +299,7 @@ which the application displays.
 - extractedFeatures: List<String>
 - tags: List<Tags>
 
-### Outfits
+### Outfit
 **Description:** Contains information about which clothes the user has paired together.
 **Attributes**
 - id: String
@@ -312,6 +312,11 @@ which the application displays.
 **Attributes**
 - id: String
 - name: String
+
+### Embedding
+***Description:*** Contains immutable style vectors for each piece of clothing.
+**Attributes**
+- values: float[]
 
 ---
 
@@ -334,12 +339,34 @@ which the application displays.
 
 
 ### Sequence Diagrams
+![img.png](img.png)
 
 ---
 
 ## How to Run
 
-[Instructions for running the program.]
+1. Run Main
+2. Press "Add clothing" on the wardrobe page.
+3. Fill in the fields and select an image from user's computer.
+4. User can create tags to add to the clothing item. 
+5. Save changes and repeat as many times as needed to fill the wardrobe to user's choosing 
+6. User can press "Edit" to edit fields or delete the clothes.
+7. Switch to wardrobe page.
+8. Press "Create outfit" and fill in the fields
+9. Press "Suggest outfit" after selecting at least one clothing item.
+10. Save the outfit
+
+---
+
+## Current functionality
+
+[Video of running the program for UC1]
+
+[Video of running the program for UC2]
+
+[Video of running the program for UC3]
+
+[Video of running the program for UC4]
 
 ---
 
